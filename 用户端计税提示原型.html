@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户端计税提示 · HTML 原型（对照 storexppen.net）</title>
+<style>
+:root{--red:#c0392b;--blue:#2a7ab9;--orange:#f0ad4e;--green:#5cb85c;--txt:#333;--muted:#8a94a0;--border:#e3e9ef}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#f6f7f9;color:var(--txt);font-size:14px}
+a{color:var(--blue);text-decoration:none}
+.top{background:#111;color:#ccc;padding:10px 24px;display:flex;gap:20px;font-size:13px}
+.top b{color:#fff;font-size:16px;margin-right:20px}
+.wrap{max-width:960px;margin:18px auto;padding:0 16px}
+.site-switch{background:#fff8e6;border:1px solid #f0d890;border-radius:6px;padding:10px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;font-size:13px}
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:16px}
+h2{font-size:16px;margin-bottom:12px}
+h2 .tag{vertical-align:middle;margin-left:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
+.tag-new{background:#d9534f;color:#fff}
+.tag-gray{background:#eef1f4;color:#8a94a0}
+/* 商详 */
+.pd{display:flex;gap:24px}
+.pd-img{width:280px;height:200px;background:linear-gradient(135deg,#e8edf3,#d7e0ea);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#8fa0b3;font-size:12px;flex-shrink:0}
+.p-name{font-size:22px;font-weight:700}
+.p-desc{color:#667;font-size:12px;margin:8px 0 12px;line-height:1.7}
+.p-price{font-size:28px;color:var(--red);font-weight:700}
+.taxline{background:#f4f8fc;border:1px dashed #b9d4ec;border-radius:6px;padding:10px 14px;font-size:13px;margin:12px 0;line-height:1.9}
+.taxline.us{background:#fdf6ec;border-color:#f0d890}
+.taxline .note{background:#fff6f0;border:1px solid #f5c6a5;color:#a3541a;font-size:11px;padding:2px 8px;border-radius:3px;margin-left:6px}
+.ziprow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ziprow input{border:1px solid #ccc;border-radius:4px;padding:6px 10px;width:170px}
+.btn{border:1px solid #ccc;background:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;font-size:13px}
+.btn-primary{background:var(--blue);border-color:#1f639a;color:#fff}
+.btn-cart{background:var(--red);border-color:#a93226;color:#fff;padding:10px 34px;font-size:15px}
+/* 结算 */
+.sum{max-width:420px;margin-left:auto}
+.sumline{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.sumline.total{font-size:18px;font-weight:700;border-bottom:none}
+.sumline .taxtag{color:#a94442}
+.free{color:#3c763d;font-size:12px}
+.exempt-row{background:#f0f9f0;border-radius:4px;padding:4px 8px;margin:6px 0;font-size:12px;color:#3c763d}
+.hint{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.8}
+table.pl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.pl th{background:#f4f6f9;padding:8px;text-align:left}
+.pl td{padding:8px;border-bottom:1px solid #eef1f4}
+</style>
+</head>
+<body>
+<div class="top"><b>XP-Pen Store</b><span>Drawing Display</span><span>Deco Series</span><span>Support</span><span>Cart (3)</span></div>
+<div class="wrap">
+
+  <div class="site-switch new-el" style="outline:2px dashed rgba(217,83,79,.4);outline-offset:2px;border-radius:6px">
+    <span>🌐 演示站点切换：</span>
+    <button class="btn btn-primary" id="b-fr" onclick="site('fr')">France · 价内计税（VAT 20%）</button>
+    <button class="btn" id="b-us" onclick="site('us')">United States · 价外计税（Sales Tax）</button>
+  </div>
+
+  <!-- 商详 -->
+  <div class="card">
+    <h2>商品详情页 · 价格与税价提示 <span class="tag tag-new">新增提示</span></h2>
+    <div class="pd">
+      <div class="pd-img">Artist 12 3rd<br>商品主图</div>
+      <div>
+        <div class="p-name">Artist 12 3rd</div>
+        <div class="p-desc">X4 Smart Chip Stylus with 16K pressure levels · X-Dial & 8 customizable shortcut keys · Foldable stand, single USB-C cable</div>
+        <div class="p-price" id="p-price">€167,99</div>
+        <!-- 价内提示 -->
+        <div class="taxline" id="tax-fr">
+          ✅ <b>含税价</b> —— 本价格已包含法国 VAT 增值税 20%：<br>
+          税费 = 167,99 × 20% = <b style="color:#a94442">€28,00</b>；不含税金额 = 167,99 − 28,00 = <b>€139,99</b>。<br>
+          <span style="color:#8a94a0">配送至其他 VAT 国家时税额按目的地税率折算，实付金额不变。</span>
+        </div>
+        <!-- 价外提示 -->
+        <div class="taxline us" id="tax-us" style="display:none">
+          ⚠️ <b>不含税价</b> —— 本价格未含销售税（Sales Tax），结算时按配送州税率额外加收。<br>
+          <div class="ziprow">
+            <input type="text" placeholder="ZIP Code（如 90001）" id="zip">
+            <button class="btn btn-primary" onclick="zipDetect()">识别州 / 预估税费</button>
+            <span id="zip-res"></span>
+          </div>
+          <span class="note" style="margin-top:8px;display:inline-block">美国按州设置税率，使用邮编识别确定配送州（参考亚马逊），商详即提示付款税费</span>
+        </div>
+        <button class="btn btn-cart">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 购物车/结算 -->
+  <div class="card">
+    <h2>结算页 · 费用汇总 <span class="tag tag-new">新增税费行 / 免税标识</span></h2>
+    <table class="pl">
+      <tr><th>商品</th><th>单价</th><th>数量</th><th>小计</th></tr>
+      <tr><td>Artist 12 3rd</td><td id="r1">€167,99 <span class="tag tag-gray">含税价</span></td><td>1</td><td id="r1s">€167,99</td></tr>
+      <tr><td>Artist 24 Pro</td><td id="r2">€599,99 <span class="tag tag-gray">含税价</span></td><td>1</td><td id="r2s">€599,99</td></tr>
+      <tr><td>XPPen Film Protecteur (2pcs)<br><span class="exempt-row">🚫 免税商品：配送至含税国家不计算、不展示税价</span></td><td id="r3">€29,99 <span class="tag tag-gray">含税价</span></td><td>1</td><td id="r3s">€29,99</td></tr>
+    </table>
+    <div class="sum" style="margin-top:16px">
+      <div class="sumline"><span>小计</span><span id="s-sub">€797,97</span></div>
+      <div class="sumline"><span>运费</span><span>Free</span></div>
+      <div class="sumline" id="s-tax-fr"><span class="taxtag">其中已含 VAT 税费（20%）</span><span class="taxtag">- €132,99</span></div>
+      <div class="sumline" id="s-tax-us" style="display:none"><span class="taxtag">Sales Tax（CA 7.25%，按邮编识别）</span><span class="taxtag">+ €55,56</span></div>
+      <div class="sumline total"><span>Total</span><span id="s-total">€797,97</span></div>
+      <div class="hint" id="s-hint">
+        价内计税：用户实付金额即总价，不做变化；税费在订单内部按税率拆分，用于发票与报表（客户实付 / 税费 / 不含税收入）。
+      </div>
+    </div>
+  </div>
+
+  <!-- 计算规则说明 -->
+  <div class="card">
+    <h2>两种计税模式 · 计算口径对照 <span class="tag tag-gray">供评审参考</span></h2>
+    <table class="pl">
+      <tr><th></th><th>价内计税（欧洲 VAT 等）</th><th>价外计税（美国 Sales Tax 等）</th></tr>
+      <tr><td><b>商品定价</b></td><td>定价即含税价</td><td>定价不含税</td></tr>
+      <tr><td><b>用户实付</b></td><td>含税（不变）</td><td>定价 + 结算加税（变多）</td></tr>
+      <tr><td><b>税费计算</b></td><td>税费 = 含税价 × 税率（100€ VAT13% → 税 13€，不含税 87€）</td><td>折后价 × 税率（100−20=80，10% → +8，实付 88）</td></tr>
+      <tr><td><b>免税商品</b></td><td colspan="2">商品层级单独配置（默认不勾选、手动开启需防呆二次确认）；免税商品配送含税国家也不显示税价</td></tr>
+      <tr><td><b>历史订单</b></td><td colspan="2">配置更改后新订单生效，历史订单不做变化调整</td></tr>
+    </table>
+  </div>
+
+</div>
+<script>
+function site(m){
+  const fr=m==='fr';
+  document.getElementById('tax-fr').style.display=fr?'block':'none';
+  document.getElementById('tax-us').style.display=fr?'none':'block';
+  document.getElementById('s-tax-fr').style.display=fr?'flex':'none';
+  document.getElementById('s-tax-us').style.display=fr?'none':'flex';
+  document.getElementById('b-fr').classList.toggle('btn-primary',fr);
+  document.getElementById('b-us').classList.toggle('btn-primary',!fr);
+  if(fr){
+    document.getElementById('p-price').textContent='€167,99';
+    document.getElementById('s-sub').textContent='€797,97';
+    document.getElementById('s-total').textContent='€797,97';
+    document.getElementById('s-hint').textContent='价内计税：用户实付金额即总价，不做变化；税费在订单内部按税率拆分，用于发票与报表（客户实付 / 税费 / 不含税收入）。';
+    document.getElementById('r1').innerHTML='€167,99 <span class="tag tag-gray">含税价</span>';
+  }else{
+    document.getElementById('p-price').textContent='$179.99';
+    document.getElementById('s-sub').textContent='$797.97（不含税）';
+    document.getElementById('s-total').textContent='$853.53';
+    document.getElementById('s-hint').textContent='价外计税：商品定价不含税，结算时按配送州税率加收税费，用户实付变多（示例：原价 100−20=80，税率 10% → +8，实付 88）。';
+    document.getElementById('r1').innerHTML='$179.99 <span class="tag tag-gray">不含税价</span>';
+  }
+  document.getElementById('zip-res').textContent='';
+}
+function zipDetect(){
+  const z=document.getElementById('zip').value.trim();
+  const r=document.getElementById('zip-res');
+  if(!/^\d{5}$/.test(z)){r.innerHTML='<span style="color:#a94442;font-size:12px">请输入 5 位邮编</span>';return;}
+  const map={'9':['加利福尼亚州 (CA)','7.25%'],'1':['纽约州 (NY)','8.875%'],'7':['得克萨斯州 (TX)','8.25%'],'3':['伊利诺伊州 (IL)','6.25%']};
+  const v=map[z[0]]||['按邮编匹配州','见结算页'];
+  r.innerHTML='<span style="color:#3c763d;font-size:12px">📍 '+v[0]+' · 预估税率 '+v[1]+'</span>';
+}
+</script>
+</body>
+</html>
